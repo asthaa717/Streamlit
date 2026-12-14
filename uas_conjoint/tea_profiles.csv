@@ -1,0 +1,14 @@
+profile,price,variety,kind,aroma
+1,high,black,bags,yes
+2,low,green,bags,yes
+3,medium,green,granulated,yes
+4,medium,black,leafy,yes
+5,high,red,leafy,yes
+6,medium,black,bags,no
+7,high,green,bags,no
+8,medium,red,bags,no
+9,high,black,granulated,no
+10,low,red,granulated,no
+11,low,black,leafy,no
+12,medium,green,leafy,no
+13,high,green,leafy,no

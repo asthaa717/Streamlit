@@ -1,0 +1,202 @@
+import inspect
+from pathlib import Path
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import statsmodels.formula.api as smf
+import streamlit as st
+
+NAMA, NIM = "Asthagina Delia Putri", "(isi NIM)"
+DIR = Path(__file__).parent
+ATR = {"price": "Harga", "variety": "Varietas", "kind": "Bentuk", "aroma": "Aroma"}
+LEVEL = {"price": ["low", "medium", "high"], "variety": ["black", "green", "red"],
+         "kind": ["bags", "granulated", "leafy"], "aroma": ["yes", "no"]}
+RUMUS = "rating ~ " + " + ".join(f"C({a}, Sum)" for a in ATR)
+
+st.set_page_config(page_title="UAS Analisis Conjoint", layout="centered")
+st.markdown("<style>.stApp,[data-testid='stHeader']{background:#fff;color:#17211C}</style>", unsafe_allow_html=True)
+
+# ---------- fungsi analisis ----------
+def persiapan(profil, rating):
+    # Wide -> long: satu baris = satu penilaian responden atas satu profil
+    data = rating.melt("respondent", var_name="profile", value_name="rating")
+    data["profile"] = data["profile"].str.replace("profil", "").astype(int)
+    data = data.merge(profil, on="profile", validate="many_to_one")
+    for atribut, level in LEVEL.items():
+        data[atribut] = pd.Categorical(data[atribut], categories=level)
+    data["rating"] = data["rating"].astype(int)
+    return data.sort_values(["respondent", "profile"]).reset_index(drop=True)
+
+def part_worth(model):
+    # Effect coding: utilitas level terakhir = negatif jumlah level lainnya
+    hasil = {}
+    for a in ATR:
+        level = sorted(LEVEL[a])
+        nilai = [model.params[f"C({a}, Sum)[S.{x}]"] for x in level[:-1]]
+        hasil[a] = dict(zip(level, nilai + [-sum(nilai)]))
+    return hasil
+
+def kepentingan(pw):
+    rentang = {a: max(v.values()) - min(v.values()) for a, v in pw.items()}
+    return {a: 100 * r / sum(rentang.values()) for a, r in rentang.items()}
+
+def estimasi(data):
+    d = data.astype({a: str for a in ATR})
+    # Model agregat, standard error klaster per responden
+    agregat = smf.ols(RUMUS, d).fit(cov_type="cluster", cov_kwds={"groups": d["respondent"]})
+    # Model individual: satu regresi untuk setiap responden
+    imp, r2 = [], []
+    for _, g in d.groupby("respondent"):
+        m = smf.ols(RUMUS, g).fit()
+        imp.append(kepentingan(part_worth(m)))
+        r2.append(m.rsquared)
+    return agregat, pd.DataFrame(imp), np.array(r2)
+
+def kode(f):
+    st.code(inspect.getsource(f), language="python")
+
+profil = pd.read_csv(DIR / "tea_profiles.csv")
+rating = pd.read_csv(DIR / "tea_ratings.csv")
+data = persiapan(profil, rating)
+model, imp_ind, r2 = estimasi(data)
+pw = part_worth(model)
+imp = imp_ind.mean().sort_values(ascending=False)
+imp_agg = pd.Series(kepentingan(pw))
+
+st.title("Analisis Conjoint of Data Preferensi Konsumen Teh")
+st.write(f"**Nama:** {NAMA}  \n**NIM:** {NIM}  \nUAS Analisis Multivariat, Kelas A1")
+
+# ---------- 1 ----------
+st.header("1. Teori")
+st.subheader("1a. Pengertian Analisis Conjoint")
+st.write("""Analisis conjoint adalah teknik multivariat dekompositional untuk memahami bagaimana responden membentuk preferensi terhadap suatu produk atau jasa. Peneliti menyusun profil yang merupakan kombinasi level dari beberapa atribut, lalu responden mengevaluasi profil tersebut secara utuh. Penilaian total itu kemudian diuraikan menjadi nilai utilitas parsial (*part-worth*) setiap level (Hair et al., 2019). Landasan teoretisnya adalah *conjoint measurement* (Luce & Tukey, 1964), yang selanjutnya berkembang luas dalam riset konsumen (Green & Srinivasan, 1978, 1990).
+
+Model aditif yang mendasarinya adalah:""")
+st.latex(r"Y_{rj}=\beta_{0r}+\sum_{a=1}^{A}\sum_{l=1}^{L_a}\beta_{ral}\,x_{jal}+\varepsilon_{rj},\qquad \sum_{l}\beta_{ral}=0")
+st.write("""dengan $Y_{rj}$ rating responden $r$ terhadap profil $j$, $x_{jal}$ kode level $l$ atribut $a$, dan $\\beta_{ral}$ utilitas parsialnya.
+
+**Pustaka**
+- Green, P. E., & Srinivasan, V. (1978). Conjoint analysis in consumer research: Issues and outlook. *Journal of Consumer Research, 5*(2), 103–123.
+- Green, P. E., & Srinivasan, V. (1990). Conjoint analysis in marketing. *Journal of Marketing, 54*(4), 3–19.
+- Hair, J. F., Black, W. C., Babin, B. J., & Anderson, R. E. (2019). *Multivariate data analysis* (8th ed.). Cengage.
+- Luce, R. D., & Tukey, J. W. (1964). Simultaneous conjoint measurement. *Journal of Mathematical Psychology, 1*(1), 1–27.""")
+
+st.subheader("1b & 1c. Dataset dan tautannya")
+st.write("""Dataset yang digunakan adalah **tea** dari paket R `conjoint` (Bąk & Bartłomowicz), berisi penilaian 100 responden terhadap 13 profil teh. Berkas asli berformat `.rda` dikonversi ke CSV tanpa mengubah nilainya; seluruh analisis dilakukan dengan Python.
+
+- Berkas data: https://github.com/cran/conjoint/blob/master/data/tea.rda
+- Halaman paket: https://CRAN.R-project.org/package=conjoint""")
+
+st.subheader("1d. Kesesuaian dataset")
+st.write("""**Konteks.** Produk yang dikaji adalah teh, barang konsumsi yang dibedakan konsumen melalui beberapa karakteristik sekaligus.
+
+Dataset ini cocok karena (1) produk dideskripsikan oleh atribut diskret dengan level yang jelas; (2) responden menilai profil utuh sehingga terjadi pertukaran (*trade-off*) antaratribut; (3) setiap responden menilai semua profil sehingga utilitas individual dapat diestimasi; dan (4) 13 profil merupakan rancangan fraksional dari 3×3×3×2 = 54 kombinasi, sehingga beban responden berkurang.
+
+**Penyajian data.** Preferensi berupa *rating* 0–10 (makin tinggi makin disukai), bukan data pilihan.""")
+st.table(pd.DataFrame({"Atribut": list(ATR.values()), "Level": [", ".join(v) for v in LEVEL.values()]}))
+st.write("**Data awal: rancangan profil**")
+st.dataframe(profil, hide_index=True)
+st.write("**Data awal: rating 100 responden (format wide)**")
+st.dataframe(rating, hide_index=True)
+
+# ---------- 2 ----------
+st.header("2. Pembersihan dan Persiapan Data")
+st.subheader("2a. Missing values dan validitas")
+cek = pd.DataFrame({"Pemeriksaan": ["Missing pada profil", "Missing pada rating", "Responden duplikat", "Rating di luar 0–10"],
+    "Jumlah": [int(profil.isna().sum().sum()), int(rating.isna().sum().sum()), int(rating.respondent.duplicated().sum()),
+               int((~rating.drop(columns="respondent").isin(range(11))).sum().sum())]})
+st.table(cek)
+st.write("Tidak ditemukan data hilang, duplikasi responden, maupun nilai di luar skala, sehingga tidak diperlukan imputasi atau penghapusan amatan.")
+st.subheader("2b. Tipe data")
+st.dataframe(data.dtypes.astype(str).rename("tipe"))
+st.write("Atribut ditetapkan sebagai `category`, sedangkan rating bertipe bilangan bulat dan diperlakukan sebagai skala interval.")
+st.subheader("2c. Encoding")
+st.write("Digunakan **effect coding** (`C(atribut, Sum)`): jumlah utilitas dalam satu atribut sama dengan nol, sehingga setiap nilai dibaca sebagai penyimpangan dari rata-rata. Level acuan secara komputasi diberi kode −1.")
+st.dataframe(pd.DataFrame(model.model.exog, columns=model.model.exog_names).head(13))
+st.subheader("2d. Restrukturisasi data")
+st.write(f"Data diubah dari format *wide* (100 × 14) menjadi *long* ({len(data)} baris), lalu digabungkan dengan atribut profil.")
+st.dataframe(data.head(13), hide_index=True)
+st.subheader("2e. Kode persiapan")
+kode(persiapan)
+
+# ---------- 3 ----------
+st.header("3. Implementasi Analisis Conjoint")
+st.subheader("3a. Pemilihan model")
+st.write("""Model yang digunakan adalah **rating-based conjoint dengan regresi Ordinary Least Squares (OLS)**. *Conditional logit* tidak dipilih karena mensyaratkan data pilihan diskret dalam *choice set*, sedangkan dataset ini berupa rating. Mengubah rating menjadi pilihan akan memerlukan asumsi tambahan dan menghilangkan informasi.
+
+Estimasi dilakukan pada dua tingkat: **agregat** (utilitas parsial pasar, dengan *standard error* klaster per responden karena 13 penilaian dari satu orang tidak saling bebas) dan **individual** (tingkat kepentingan atribut).""")
+st.write("**Output Python: model agregat**")
+st.code(model.summary().as_text(), language=None)
+st.write(f"""Uji bersama signifikan (p < 0,001), tetapi R² agregat hanya {model.rsquared:.3f}. Hal ini mengindikasikan selera antarresponden sangat beragam: median R² model individual mencapai {np.median(r2):.3f}. Perlu dicatat bahwa model individual hanya memiliki 5 derajat bebas galat, sehingga R²-nya cenderung optimistis.""")
+
+st.subheader("3b. Utilitas parsial")
+tabel = pd.DataFrame([{"Atribut": ATR[a], "Level": l, "Utilitas": pw[a][l]} for a in ATR for l in LEVEL[a]])
+st.dataframe(tabel.style.format({"Utilitas": "{:.3f}"}), hide_index=True)
+st.write(f"Konstanta: {model.params['Intercept']:.3f}.")
+
+st.subheader("3c. Tingkat kepentingan relatif")
+st.latex(r"I_{ra}=\frac{\max_l\beta_{ral}-\min_l\beta_{ral}}{\sum_a(\max_l\beta_{ral}-\min_l\beta_{ral})}\times100\%,\qquad I_a=\frac{1}{100}\sum_{r=1}^{100}I_{ra}")
+st.dataframe(pd.DataFrame({"Rata-rata individual (%), acuan utama": imp, "Dari utilitas agregat (%), pembanding": imp_agg[imp.index]}).rename(index=ATR).round(2))
+st.write("""Kedua cara menghasilkan urutan berbeda. Pada cara agregat, preferensi yang berlawanan antarresponden saling meniadakan (terutama pada harga), sehingga kepentingannya tampak kecil. Oleh karena itu, **rata-rata kepentingan individual dijadikan dasar kesimpulan**, sedangkan utilitas agregat digunakan untuk menentukan arah preferensi level.""")
+st.subheader("3d. Kode analisis")
+kode(part_worth); kode(kepentingan); kode(estimasi)
+st.code(f"RUMUS = {RUMUS!r}", language="python")
+
+# ---------- 4 ----------
+st.header("4. Interpretasi Hasil dan Kesimpulan")
+st.subheader("4a. Visualisasi")
+fig, axes = plt.subplots(2, 2, figsize=(9, 6.5), sharey=True)
+for ax, a in zip(axes.flat, ATR):
+    v = [pw[a][l] for l in LEVEL[a]]
+    bars = ax.bar(LEVEL[a], v, color=["#1F6F50" if x > 0 else "#B5533C" for x in v])
+    ax.bar_label(bars, fmt="%.2f", padding=2)
+    ax.axhline(0, color="black", lw=.8); ax.set_title(ATR[a]); ax.set_ylim(-1.15, 1.05)
+    ax.spines[["top", "right"]].set_visible(False)
+fig.suptitle("Utilitas parsial"); fig.tight_layout(); st.pyplot(fig)
+fig, ax = plt.subplots(figsize=(8, 3.5))
+bars = ax.barh([ATR[a] for a in imp.index][::-1], imp.values[::-1], color="#1F6F50")
+ax.bar_label(bars, fmt="%.1f%%", padding=3); ax.set_xlim(0, 40)
+ax.set_title("Tingkat kepentingan relatif (rata-rata individual)")
+ax.spines[["top", "right"]].set_visible(False); st.pyplot(fig)
+
+st.subheader("4b. Interpretasi utilitas parsial")
+st.markdown("""
+| Atribut | Paling disukai | Paling tidak disukai | Makna praktis |
+|---|---|---|---|
+| Harga | low (0,240) | medium (−0,143) | Harga rendah sedikit lebih disukai, tetapi efeknya lemah dan polanya tidak monoton |
+| Varietas | black (0,615) | red (−0,650) | Teh hitam merupakan pilihan utama pasar |
+| Bentuk | leafy (0,753) | granulated (−0,890) | Teh daun diminati, teh granul cenderung dihindari |
+| Aroma | yes (0,411) | no (−0,411) | Teh beraroma menambah daya tarik |
+
+Selisih harga *medium* dan *high* sangat kecil, sehingga tidak dapat disimpulkan bahwa konsumen lebih menyukai harga tinggi daripada harga menengah. Signifikansi tiap koefisien dapat diperiksa pada output 3a.""")
+
+st.subheader("4c. Interpretasi tingkat kepentingan")
+urut = " > ".join(f"{ATR[a]} ({v:.1f}%)" for a, v in imp.items())
+st.write(f"**Urutan:** {urut}.")
+st.write("""Varietas paling menentukan, sehingga pengembangan produk perlu dimulai dari pemilihan jenis teh. Bentuk berada pada urutan kedua dan berkaitan dengan proses produksi serta kemasan. Harga menempati urutan ketiga: penting bagi sebagian individu, tetapi arah preferensinya tidak seragam. Aroma paling kecil bobotnya, sehingga lebih tepat menjadi pembeda tambahan.""")
+dom = imp_ind.idxmax(axis=1).value_counts().rename(index=ATR)
+st.write("**Atribut dominan tiap responden (jumlah orang):**")
+st.dataframe(dom.rename("responden"))
+
+st.subheader("4d. Profil produk ideal")
+ideal = {a: max(pw[a], key=pw[a].get) for a in ATR}
+skor = model.params["Intercept"] + sum(pw[a][l] for a, l in ideal.items())
+st.success(f"Teh hitam (black), bentuk daun (leafy), beraroma (aroma: yes), harga rendah (low). Prediksi rating: {skor:.2f} dari 10.")
+pred = profil.assign(prediksi=model.predict(profil), aktual=data.groupby("profile").rating.mean().values)
+st.dataframe(pred.sort_values("aktual", ascending=False).round(2), hide_index=True)
+top = pred.loc[pred.aktual.idxmax()]
+st.write(f"""Profil ideal tersebut tidak termasuk dalam 13 profil yang diuji, sehingga skornya merupakan ekstrapolasi model aditif. Di antara profil yang diuji, rata-rata aktual tertinggi adalah profil {int(top.profile)} ({top['price']}, {top['variety']}, {top['kind']}, aroma {top['aroma']}) sebesar {top.aktual:.2f}, lebih tinggi daripada prediksi modelnya ({top.prediksi:.2f}). Kemungkinan terdapat interaksi antaratribut yang tidak ditangkap model. Karena itu, profil ideal sebaiknya diuji pasar berdampingan dengan profil {int(top.profile)}.""")
+
+st.subheader("4e. Rekomendasi strategis")
+st.markdown("""
+1. **Jadikan teh hitam daun beraroma sebagai kandidat produk utama.** Ketiga level ini memiliki utilitas tertinggi pada atributnya.
+2. **Uji produk utama bersama teh hitam celup beraroma.** Profil celup memperoleh rating aktual tertinggi, dan *bags* juga bernilai positif.
+3. **Kurangi prioritas pada teh granul dan teh merah.** Keduanya memiliki utilitas paling rendah.
+4. **Jangan mengandalkan potongan harga sebagai strategi tunggal.** Utilitas harga rendah kecil; lakukan uji harga dan segmentasi karena sensitivitas harga beragam.
+5. **Lakukan segmentasi berdasarkan atribut dominan.** Pesan pemasaran dapat dibedakan bagi konsumen yang mengutamakan varietas, bentuk, harga, atau aroma.""")
+
+st.subheader("Kesimpulan")
+st.write("""Berdasarkan rata-rata kepentingan individual, keputusan konsumen paling dipengaruhi **varietas**, diikuti **bentuk**, **harga**, dan **aroma**. Secara agregat, kombinasi paling disukai adalah **teh hitam, daun, beraroma, berharga rendah**. Temuan ini perlu dibaca dengan hati-hati karena preferensi antarresponden beragam, R² agregat rendah, dan data tidak mewakili pasar tertentu secara terbukti, sehingga validasi pasar tetap diperlukan.""")
+
+with st.expander("Lampiran: seluruh kode Python"):
+    st.code(Path(__file__).read_text(encoding="utf-8"), language="python")
