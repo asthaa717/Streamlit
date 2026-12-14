@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 import statsmodels.formula.api as smf
 import streamlit as st
 
-NAMA, NIM = "Asthagina Delia Putri", "(20244920001)"
+NAMA, NIM = "Asthagina Delia Putri", "(isi NIM)"
 DIR = Path(__file__).parent
 ATR = {"price": "Harga", "variety": "Varietas", "kind": "Bentuk", "aroma": "Aroma"}
 LEVEL = {"price": ["low", "medium", "high"], "variety": ["black", "green", "red"],
@@ -39,17 +39,20 @@ st.write(f"**Nama:** {NAMA}  \n**NIM:** {NIM}  \nUAS Analisis Multivariat, Kelas
 
 st.header("1. Teori")
 st.subheader("1a. Pengertian Analisis Conjoint")
-st.write("""Analisis conjoint adalah teknik multivariat dekompositional untuk memahami bagaimana responden membentuk preferensi terhadap suatu produk atau jasa. Peneliti menyusun profil yang merupakan kombinasi level dari beberapa atribut, lalu responden mengevaluasi profil tersebut secara utuh. Penilaian total itu kemudian diuraikan menjadi nilai utilitas parsial (*part-worth*) setiap level (Hair et al., 2019). Landasan teoretisnya adalah *conjoint measurement* (Luce & Tukey, 1964), yang selanjutnya berkembang luas dalam riset konsumen (Green & Srinivasan, 1978, 1990).
+st.write("""Analisis conjoint adalah teknik multivariat dekompositional untuk memahami bagaimana responden membentuk preferensi terhadap suatu produk atau jasa. Responden mengevaluasi profil yang merupakan kombinasi level dari beberapa atribut, kemudian penilaian total tersebut diuraikan menjadi utilitas parsial (*part-worth*) setiap level (Hair et al., 2019). Dalam penelitian mutakhir, pendekatan ini digunakan untuk mengidentifikasi atribut yang paling penting bagi konsumen serta menjadi dasar segmentasi pasar (Ong et al., 2023), dan dapat diterapkan melalui eksperimen pilihan untuk menemukan kombinasi atribut produk minuman yang paling disukai (Lin et al., 2023).
 
 Model aditif yang mendasarinya adalah:""")
 st.latex(r"Y_{rj}=\beta_{0r}+\sum_{a=1}^{A}\sum_{l=1}^{L_a}\beta_{ral}\,x_{jal}+\varepsilon_{rj},\qquad \sum_{l}\beta_{ral}=0")
 st.write("""dengan $Y_{rj}$ rating responden $r$ terhadap profil $j$, $x_{jal}$ kode level $l$ atribut $a$, dan $\\beta_{ral}$ utilitas parsialnya.
 
 **Pustaka**
-- Green, P. E., & Srinivasan, V. (1978). Conjoint analysis in consumer research: Issues and outlook. *Journal of Consumer Research, 5*(2), 103–123.
-- Green, P. E., & Srinivasan, V. (1990). Conjoint analysis in marketing. *Journal of Marketing, 54*(4), 3–19.
-- Hair, J. F., Black, W. C., Babin, B. J., & Anderson, R. E. (2019). *Multivariate data analysis* (8th ed.). Cengage.
-- Luce, R. D., & Tukey, J. W. (1964). Simultaneous conjoint measurement. *Journal of Mathematical Psychology, 1*(1), 1–27.""")
+
+*Jurnal*
+- Lin, X., Yang, J., & Chen, Q. (2023). College students’ preferences for milk tea: Results from a choice experiment. *Foods, 12*(7), 1491. https://doi.org/10.3390/foods12071491
+- Ong, A. K. S., Prasetyo, Y. T., Esteller, A. J. D., Bruno, J. E., Lagorza, K. C. O., Oli, L. E. T., Chuenyindee, T., Thana, K., Persada, S. F., & Nadlifatin, R. (2023). Consumer preference analysis on the attributes of samgyeopsal Korean cuisine and its market segmentation: Integrating conjoint analysis and K-means clustering. *PLOS ONE, 18*(2), e0281948. https://doi.org/10.1371/journal.pone.0281948
+
+*Buku*
+- Hair, J. F., Black, W. C., Babin, B. J., & Anderson, R. E. (2019). *Multivariate data analysis* (8th ed.). Cengage.""")
 
 st.subheader("1b & 1c. Dataset dan tautannya")
 st.write("""Dataset yang digunakan adalah **tea** dari paket R `conjoint` (Bąk & Bartłomowicz), berisi penilaian 100 responden terhadap 13 profil teh. Berkas asli berformat `.rda` dikonversi ke CSV tanpa mengubah nilainya; seluruh analisis dilakukan dengan Python.
@@ -57,12 +60,6 @@ st.write("""Dataset yang digunakan adalah **tea** dari paket R `conjoint` (Bąk 
 - Berkas data: https://github.com/cran/conjoint/blob/master/data/tea.rda
 - Halaman paket: https://CRAN.R-project.org/package=conjoint""")
 
-st.subheader("1d. Kesesuaian dataset")
-st.write("""**Konteks.** Produk yang dikaji adalah teh, barang konsumsi yang dibedakan konsumen melalui beberapa karakteristik sekaligus.
-
-Dataset ini cocok karena (1) produk dideskripsikan oleh atribut diskret dengan level yang jelas; (2) responden menilai profil utuh sehingga terjadi pertukaran (*trade-off*) antaratribut; (3) setiap responden menilai semua profil sehingga utilitas individual dapat diestimasi; dan (4) 13 profil merupakan rancangan fraksional dari 3×3×3×2 = 54 kombinasi, sehingga beban responden berkurang.
-
-**Penyajian data.** Preferensi berupa *rating* 0–10 (makin tinggi makin disukai), bukan data pilihan.""")
 jalankan(r'''
 import html
 from pathlib import Path
@@ -80,12 +77,28 @@ RUMUS = "rating ~ " + " + ".join(f"C({a}, Sum)" for a in ATR)
 
 profil = pd.read_csv(DIR / "tea_profiles.csv")
 rating = pd.read_csv(DIR / "tea_ratings.csv")
-tabel(pd.DataFrame({"Atribut": list(ATR.values()), "Level": [", ".join(v) for v in LEVEL.values()]}), index=False)
-st.write("**Data awal: rancangan profil**")
-tabel(profil, index=False)
-st.write("**Data awal: rating 100 responden (format wide)**")
-tabel(rating, index=False)
+st.write("**Head data profil produk (5 baris pertama)**")
+tabel(profil.head(), index=False)
+st.write("**Head data rating (5 responden pertama)**")
+tabel(rating.head(), index=False)
 ''')
+
+st.subheader("1d. Kesesuaian dataset")
+st.write("""**Konteks produk.** Produk yang dikaji adalah teh, barang konsumsi sehari-hari yang dibedakan konsumen melalui harga, jenis teh, bentuk penyajian, dan aroma secara bersamaan.
+
+**Atribut dan level**
+
+| Atribut | Level | Keterangan |
+|---|---|---|
+| Harga (price) | low, medium, high | Kategori harga rendah, menengah, tinggi |
+| Varietas (variety) | black, green, red | Teh hitam, teh hijau, teh merah |
+| Bentuk (kind) | bags, granulated, leafy | Teh celup, teh granul, teh daun |
+| Aroma (aroma) | yes, no | Beraroma atau tidak beraroma |
+
+**Penyajian data rating.** Sebanyak 100 responden memberikan *rating* 0–10 terhadap 13 profil produk (makin tinggi makin disukai), sehingga terdapat 1.300 penilaian. Data profil berisi kombinasi atribut setiap produk, sedangkan data rating disusun dalam format *wide*: satu baris untuk satu responden dan satu kolom untuk satu profil. Data ini berupa rating, bukan data pilihan.
+
+**Alasan kesesuaian.** (1) Atributnya diskret dengan level yang jelas; (2) responden menilai profil secara utuh sehingga terjadi pertukaran (*trade-off*) antaratribut; (3) setiap responden menilai semua profil sehingga utilitas individual dapat diestimasi; dan (4) 13 profil merupakan rancangan fraksional dari 3×3×3×2 = 54 kombinasi, sehingga beban responden berkurang.""")
+
 st.header("2. Pembersihan dan Persiapan Data")
 st.subheader("2a. Missing values dan validitas")
 jalankan(r'''
@@ -115,13 +128,13 @@ st.subheader("2c. Encoding")
 st.write("Digunakan **effect coding** (`C(atribut, Sum)`): jumlah utilitas dalam satu atribut sama dengan nol, sehingga setiap nilai dibaca sebagai penyimpangan dari rata-rata. Level acuan secara komputasi diberi kode −1.")
 jalankan(r'''
 matriks = smf.ols(RUMUS, data.astype({a: str for a in ATR}))  # effect coding
-tabel(pd.DataFrame(matriks.exog, columns=matriks.exog_names).head(13))
+tabel(pd.DataFrame(matriks.exog, columns=matriks.exog_names).head())
 ''')
 st.subheader("2d. Restrukturisasi data")
 st.write(f"Data diubah dari format *wide* (100 × 14) menjadi *long* ({len(data)} baris), lalu digabungkan dengan atribut profil.")
 jalankan(r'''
 data = persiapan(profil, rating)  # melt + merge, lihat fungsi pada 2b
-tabel(data.head(13), index=False)
+tabel(data.head(), index=False)
 ''')
 st.subheader("2e. Kode persiapan data")
 st.write("Kode persiapan data disisipkan langsung pada bagian 2a sampai 2d.")
