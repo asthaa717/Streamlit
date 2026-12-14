@@ -109,7 +109,12 @@ st.write("""**Konteks produk.** Produk yang dikaji adalah teh, barang konsumsi s
 
 **Penyajian data rating.** Sebanyak 100 responden memberikan *rating* 0–10 terhadap 13 profil produk (makin tinggi makin disukai), sehingga terdapat 1.300 penilaian. Data profil berisi kombinasi atribut setiap produk, sedangkan data rating disusun dalam format *wide*: satu baris untuk satu responden dan satu kolom untuk satu profil. Data ini berupa rating, bukan data pilihan.
 
-**Alasan kesesuaian.** (1) Atributnya diskret dengan level yang jelas; (2) responden menilai profil secara utuh sehingga terjadi pertukaran (*trade-off*) antaratribut; (3) setiap responden menilai semua profil sehingga utilitas individual dapat diestimasi; dan (4) 13 profil merupakan rancangan fraksional dari 3×3×3×2 = 54 kombinasi, sehingga beban responden berkurang.""")
+**Alasan kesesuaian**
+
+- **Atribut bersifat diskret dengan level yang jelas.** Harga, varietas, bentuk, dan aroma masing-masing memiliki jumlah level yang terbatas, sehingga pengaruh setiap level dapat diestimasi secara terpisah.
+- **Terjadi pertukaran (*trade-off*) antaratribut.** Responden menilai profil secara utuh, sehingga mereka harus menimbang keunggulan satu atribut terhadap atribut lainnya.
+- **Utilitas individual dapat diestimasi.** Setiap responden menilai seluruh profil, sehingga preferensi tiap responden dapat dianalisis secara terpisah.
+- **Beban responden relatif ringan.** Ke-13 profil merupakan rancangan fraksional dari 3×3×3×2 = 54 kombinasi, sehingga responden tidak perlu menilai semua kombinasi yang mungkin.""")
 
 st.header("2. Pembersihan dan Persiapan Data")
 st.subheader("2a. Missing values dan validitas")
@@ -147,9 +152,6 @@ jalankan(r'''
 data = persiapan(profil, rating)
 tabel(data.head(), index=False)
 ''')
-st.subheader("2e. Kode persiapan data")
-st.write("Kode persiapan data disisipkan langsung pada bagian 2a sampai 2d.")
-
 st.header("3. Implementasi Analisis Conjoint")
 st.subheader("3a. Pemilihan model")
 st.write("""Model yang digunakan adalah rating-based conjoint dengan regresi Ordinary Least Squares (OLS). *Conditional logit* tidak dipilih karena mensyaratkan data pilihan diskret dalam *choice set*, sedangkan dataset ini berupa rating. Mengubah rating menjadi pilihan akan memerlukan asumsi tambahan dan menghilangkan informasi.
@@ -221,9 +223,6 @@ tabel(pd.DataFrame({"Rata-rata individual (%), acuan utama": imp,
                     "Dari utilitas agregat (%), pembanding": imp_agg[imp.index]}).rename(index=ATR))
 ''')
 st.write("""Tingkat kepentingan menunjukkan seberapa besar suatu atribut memengaruhi keputusan konsumen, yang diukur dari lebar selisih utilitas antara level terbaik dan level terburuk pada atribut tersebut. Kedua cara perhitungan menghasilkan urutan yang berbeda. Pada cara agregat, preferensi yang berlawanan antarresponden saling meniadakan, terutama pada harga: sebagian responden menyukai harga rendah, sedangkan sebagian lain tidak, sehingga rata-ratanya mendekati nol dan harga tampak kurang penting. Pada cara individual, kepentingan dihitung untuk setiap responden terlebih dahulu lalu dirata-ratakan, sehingga perbedaan arah preferensi tidak saling menghapus. Oleh karena itu, rata-rata kepentingan individual dijadikan dasar kesimpulan, sedangkan utilitas agregat digunakan untuk membaca arah preferensi pada setiap level.""")
-st.subheader("3d. Kode analisis conjoint")
-st.write("Kode analisis disisipkan langsung pada bagian 3a sampai 3c.")
-
 st.header("4. Interpretasi Hasil dan Kesimpulan")
 st.subheader("4a. Visualisasi")
 jalankan(r'''
@@ -241,6 +240,12 @@ ax.bar_label(bars, fmt="%.1f%%", padding=3); ax.set_xlim(0, 40)
 ax.set_title("Tingkat kepentingan relatif (rata-rata individual)")
 ax.spines[["top", "right"]].set_visible(False); st.pyplot(fig)
 ''')
+ranges = {a: max(pw[a].values()) - min(pw[a].values()) for a in ATR}
+a_lebar = max(ranges, key=ranges.get)
+a_sempit = min(ranges, key=ranges.get)
+st.write(f"""**Grafik utilitas parsial.** Setiap batang menunjukkan seberapa besar suatu level disukai dibandingkan rata-rata atributnya. Batang berwarna hijau (nilai positif) berarti level tersebut lebih disukai, sedangkan batang berwarna merah (nilai negatif) berarti level tersebut kurang disukai. Makin tinggi atau makin panjang batangnya, makin kuat pengaruh level tersebut terhadap penilaian konsumen. Selisih antara batang tertinggi dan terendah dalam satu atribut menggambarkan seberapa besar atribut itu membedakan penilaian konsumen. Pada grafik ini, selisih terbesar terdapat pada atribut {ATR[a_lebar].lower()} ({koma(ranges[a_lebar], 2)} poin), sedangkan selisih terkecil terdapat pada atribut {ATR[a_sempit].lower()} ({koma(ranges[a_sempit], 2)} poin).""")
+st.write(f"""**Grafik tingkat kepentingan relatif.** Setiap batang menunjukkan persentase pengaruh suatu atribut terhadap keputusan konsumen, dengan jumlah keempat atribut sebesar 100%. Atribut dengan batang terpanjang, yaitu {ATR[imp.index[0]].lower()} ({koma(imp.iloc[0], 1)}%), merupakan pertimbangan yang paling besar, sedangkan {ATR[imp.index[-1]].lower()} ({koma(imp.iloc[-1], 1)}%) merupakan pertimbangan yang paling kecil. Dengan demikian, perusahaan sebaiknya memprioritaskan keputusan pada atribut yang pengaruhnya besar terlebih dahulu, sementara atribut yang pengaruhnya kecil dapat diperlakukan sebagai pelengkap.""")
+
 st.subheader("4b. Interpretasi utilitas parsial")
 jalankan(r'''
 makna = {"price": "Harga rendah sedikit lebih disukai, tetapi efeknya lemah dan tidak monoton",
