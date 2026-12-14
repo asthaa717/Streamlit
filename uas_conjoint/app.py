@@ -79,13 +79,14 @@ import matplotlib.pyplot as plt
 import statsmodels.formula.api as smf
 import streamlit as st
 
-
+DIR = Path(__file__).parent
 ATR = {"price": "Harga", "variety": "Varietas", "kind": "Bentuk", "aroma": "Aroma"}
 LEVEL = {"price": ["low", "medium", "high"], "variety": ["black", "green", "red"],
          "kind": ["bags", "granulated", "leafy"], "aroma": ["yes", "no"]}
 RUMUS = "rating ~ " + " + ".join(f"C({a}, Sum)" for a in ATR)
 
-
+profil = pd.read_csv(DIR / "tea_profiles.csv")
+rating = pd.read_csv(DIR / "tea_ratings.csv")
 st.write("**Head data profil produk (5 baris pertama)**")
 tabel(profil.head(), index=False)
 st.write("**Head data rating (5 responden pertama)**")
