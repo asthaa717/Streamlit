@@ -47,7 +47,7 @@ def jalankan(kode):
 
 
 st.title("Analisis Conjoint of Tea Consumer Preference Data")
-st.write(f"**Nama:** {NAMA}  \n**NIM:** {NIM}  \nUAS Analisis Multivariat, Kelas A1")
+st.write(f"**Nama:** {NAMA}  \n**NIM:** {NIM}  \nUAS Analisis Multivariat")
 
 st.header("1. Teori")
 st.subheader("1a. Pengertian Analisis Conjoint")
