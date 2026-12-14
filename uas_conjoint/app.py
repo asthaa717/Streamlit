@@ -1,17 +1,18 @@
-from pathlib import Path
-import html
 import numpy as np
-import pandas as pd
-import matplotlib.pyplot as plt
-import statsmodels.formula.api as smf
 import streamlit as st
 
-NAMA, NIM = "Asthagina Delia Putri", "(isi NIM)"
-DIR = Path(__file__).parent
-ATR = {"price": "Harga", "variety": "Varietas", "kind": "Bentuk", "aroma": "Aroma"}
-LEVEL = {"price": ["low", "medium", "high"], "variety": ["black", "green", "red"],
-         "kind": ["bags", "granulated", "leafy"], "aroma": ["yes", "no"]}
-RUMUS = "rating ~ " + " + ".join(f"C({a}, Sum)" for a in ATR)
+NAMA, NIM = "Asthagina Delia Putri", "20244920001"
+
+# Label bahasa Indonesia untuk menyusun kalimat otomatis (bukan bagian kode analisis)
+LABEL = {"price": {"low": "harga rendah", "medium": "harga menengah", "high": "harga tinggi"},
+         "variety": {"black": "teh hitam", "green": "teh hijau", "red": "teh merah"},
+         "kind": {"bags": "teh celup", "granulated": "teh granul", "leafy": "teh daun"},
+         "aroma": {"yes": "beraroma", "no": "tanpa aroma"}}
+RANK = ["paling menentukan", "berada pada urutan kedua", "menempati urutan ketiga", "paling kecil bobotnya"]
+KOMENTAR = {"variety": "pengembangan produk perlu dimulai dari pemilihan jenis teh",
+            "kind": "berkaitan dengan proses produksi serta kemasan",
+            "price": "penting bagi sebagian individu, tetapi arah preferensinya tidak seragam",
+            "aroma": "lebih tepat menjadi pembeda tambahan"}
 
 st.set_page_config(page_title="UAS Analisis Conjoint", layout="centered")
 st.markdown("""<style>
@@ -25,14 +26,23 @@ st.markdown("""<style>
 [data-testid='stCode']{border:1px solid #ccc;border-radius:6px}
 </style>""", unsafe_allow_html=True)
 
+
+def koma(x, n=3):
+    """Format angka dengan koma desimal dan minus tipografis, untuk teks narasi."""
+    return f"{x:.{n}f}".replace(".", ",").replace("-", "−")
+
+
 def tabel(df, index=True):
+    """Pembungkus tampilan: DataFrame -> tabel HTML yang bisa digulir."""
     isi = df.to_html(index=index, border=0, float_format=lambda x: f"{x:.3f}")
     st.markdown(f"<div class='gulir'>{isi}</div>", unsafe_allow_html=True)
+
 
 def jalankan(kode):
     # Kode yang ditampilkan sama persis dengan kode yang dijalankan
     st.code(kode.strip(), language="python")
     exec(kode, globals())
+
 
 st.title("Analisis Conjoint of Data Preferensi Konsumen Teh")
 st.write(f"**Nama:** {NAMA}  \n**NIM:** {NIM}  \nUAS Analisis Multivariat, Kelas A1")
@@ -60,8 +70,8 @@ st.write("""Dataset yang digunakan adalah tea dari paket R `conjoint` (Bąk & Ba
 - Berkas data: https://github.com/cran/conjoint/blob/master/data/tea.rda
 - Halaman paket: https://CRAN.R-project.org/package=conjoint""")
 
+st.caption("Catatan: `tabel()` hanyalah pembungkus untuk menampilkan DataFrame sebagai tabel, dan `st` adalah Streamlit; keduanya dipakai pada seluruh blok kode di bawah.")
 jalankan(r'''
-import html
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -171,13 +181,17 @@ def estimasi(data):
     return agregat, pd.DataFrame(imp), np.array(r2)
 
 model, imp_ind, r2 = estimasi(data)
+''')
 st.write("**Output Python: ringkasan model agregat**")
+jalankan(r'''
 tabel(pd.DataFrame({"Statistik": ["Jumlah observasi", "R-squared", "Adj. R-squared", "F-statistic", "Prob (F-statistic)",
                                  "Log-likelihood", "AIC", "BIC", "Jenis standard error"],
     "Nilai": [f"{int(model.nobs)}", f"{model.rsquared:.3f}", f"{model.rsquared_adj:.3f}", f"{model.fvalue:.2f}",
               f"{model.f_pvalue:.2e}", f"{model.llf:.1f}", f"{model.aic:.1f}", f"{model.bic:.1f}", "Klaster per responden"]}), index=False)
-
+''')
+st.write(f"""Uji bersama signifikan (p < 0,001), tetapi R² agregat hanya {koma(model.rsquared)}. Hal ini mengindikasikan selera antarresponden sangat beragam: median R² model individual mencapai {koma(np.median(r2))}. Perlu dicatat bahwa model individual hanya memiliki 5 derajat bebas galat, sehingga R²-nya cenderung optimistis.""")
 st.write("**Output Python: koefisien regresi**")
+jalankan(r'''
 nama = {"Intercept": "Konstanta"}
 for a in ATR:
     for l in LEVEL[a]:
@@ -187,9 +201,8 @@ tabel(pd.DataFrame({"Parameter": [nama[i] for i in model.params.index],
     "Koefisien": [f"{v:.4f}" for v in model.params], "Std. error": [f"{v:.3f}" for v in model.bse],
     "z": [f"{v:.3f}" for v in model.tvalues], "p-value": ["<0.001" if v < 0.001 else f"{v:.3f}" for v in model.pvalues],
     "Batas bawah 95%": [f"{v:.3f}" for v in ci[0]], "Batas atas 95%": [f"{v:.3f}" for v in ci[1]]}), index=False)
-st.write("Level yang tidak muncul pada tabel koefisien (level acuan) diperoleh dari negatif jumlah koefisien level lain; hasilnya disajikan pada 3b.")
 ''')
-st.write(f"""Uji bersama signifikan (p < 0,001), tetapi R² agregat hanya {model.rsquared:.3f}. Hal ini mengindikasikan selera antarresponden sangat beragam: median R² model individual mencapai {np.median(r2):.3f}. Perlu dicatat bahwa model individual hanya memiliki 5 derajat bebas galat, sehingga R²-nya cenderung optimistis.""")
+st.write("Level yang tidak muncul pada tabel koefisien (level acuan) diperoleh dari negatif jumlah koefisien level lain; hasilnya disajikan pada 3b.")
 
 st.subheader("3b. Utilitas parsial")
 jalankan(r'''
@@ -249,46 +262,70 @@ dom = imp_ind.idxmax(axis=1).value_counts().rename(index=ATR)
 st.write("**Atribut dominan tiap responden (jumlah orang):**")
 tabel(dom.rename("responden").to_frame())
 ''')
-st.write("""Varietas paling menentukan, sehingga pengembangan produk perlu dimulai dari pemilihan jenis teh. Bentuk berada pada urutan kedua dan berkaitan dengan proses produksi serta kemasan. Harga menempati urutan ketiga: penting bagi sebagian individu, tetapi arah preferensinya tidak seragam. Aroma paling kecil bobotnya, sehingga lebih tepat menjadi pembeda tambahan.""")
+st.write(" ".join(f"{ATR[a]} {RANK[i]}: {KOMENTAR[a]}." for i, a in enumerate(imp.index)))
 st.subheader("4d. Profil produk ideal")
 jalankan(r'''
 ideal = {a: max(pw[a], key=pw[a].get) for a in ATR}
 skor = model.params["Intercept"] + sum(pw[a][l] for a, l in ideal.items())
 st.write("**Profil ideal:** " + ", ".join(f"{ATR[a]} = {l}" for a, l in ideal.items()) + f". Prediksi rating: {skor:.2f} dari 10.")
-pred = profil.assign(prediksi=model.predict(profil), aktual=data.groupby("profile").rating.mean().values)
+aktual = data.groupby("profile").rating.mean()
+pred = profil.assign(prediksi=model.predict(profil), aktual=profil["profile"].map(aktual))
 tabel(pred.sort_values("aktual", ascending=False), index=False)
 top = pred.loc[pred.aktual.idxmax()]
 ''')
 st.write(f"""Profil ideal tersebut tidak termasuk dalam 13 profil yang diuji, sehingga skornya merupakan ekstrapolasi model aditif. Di antara profil yang diuji, rata-rata aktual tertinggi adalah profil {int(top.profile)} ({top['price']}, {top['variety']}, {top['kind']}, aroma {top['aroma']}) sebesar {top.aktual:.2f}, lebih tinggi daripada prediksi modelnya ({top.prediksi:.2f}). Kemungkinan terdapat interaksi antaratribut yang tidak ditangkap model. Karena itu, profil ideal sebaiknya diuji pasar berdampingan dengan profil {int(top.profile)}.""")
 
+# ---- Nilai-nilai yang dipakai pada teks rekomendasi dan kesimpulan (semua dari output di atas) ----
+p_harga = model.pvalues["C(price, Sum)[S.low]"]
+sig_harga = "signifikan" if p_harga < 0.05 else "belum signifikan"
+u_harga = pw["price"]["low"]
+lab = lambda a, l: LABEL[a][l]
+terbaik = {a: max(pw[a], key=pw[a].get) for a in ("variety", "kind", "aroma")}
+terburuk = {a: min(pw[a], key=pw[a].get) for a in ("variety", "kind", "aroma")}
+urut_terbaik = sorted(terbaik, key=lambda a: -pw[a][terbaik[a]])
+kombinasi_utama = f"{lab('variety', terbaik['variety'])}, {lab('kind', terbaik['kind'])}, dan {lab('aroma', terbaik['aroma'])}"
+rincian_utilitas = ", ".join(f"{lab(a, terbaik[a])} ({koma(pw[a][terbaik[a]])})" for a in urut_terbaik)
+profil_top = f"{lab('variety', top['variety'])}, {lab('kind', top['kind'])}, {lab('aroma', top['aroma'])}, {lab('price', top['price'])}"
+dua_terburuk = sorted(((pw[a][terburuk[a]], a) for a in ("variety", "kind")))
+nama_terburuk = [lab(a, terburuk[a]) for _, a in dua_terburuk]
+rincian_terburuk = " dan ".join(f"{lab(a, terburuk[a])} ({koma(u)})" for u, a in dua_terburuk)
+sebaran_dominan = ", ".join(f"{n} orang paling mengutamakan {k.lower()}" for k, n in dom.items())
+urut_imp = [f"{ATR[a].lower()} ({koma(v, 1)}%)" for a, v in imp.items()]
+
 st.subheader("4e. Rekomendasi strategis")
-st.markdown("""
-**1. Jadikan teh hitam daun beraroma sebagai kandidat produk utama.**
+st.markdown(f"""
+**1. Jadikan {kombinasi_utama} sebagai kandidat produk utama.**
 
-Ketiga karakteristik ini memiliki nilai utilitas tertinggi pada atributnya masing-masing, yaitu teh daun (0,753), teh hitam (0,615), dan beraroma (0,411). Artinya, konsumen secara umum cenderung memberikan penilaian lebih tinggi pada produk dengan karakteristik tersebut. Perusahaan dapat memulai pengembangan produk dari kombinasi ini.
+Ketiga karakteristik ini memiliki nilai utilitas tertinggi pada atributnya masing-masing, yaitu {rincian_utilitas}. Artinya, konsumen secara umum cenderung memberikan penilaian lebih tinggi pada produk dengan karakteristik tersebut. Perusahaan dapat memulai pengembangan produk dari kombinasi ini.
 
-**2. Uji produk utama bersama teh hitam celup beraroma.**
+**2. Uji produk utama bersama profil {int(top.profile)}.**
 
-Di antara 13 profil yang dinilai, teh hitam celup beraroma dengan harga tinggi memperoleh rata-rata rating tertinggi (5,99), padahal model hanya memprediksi 4,62. Oleh karena itu, kedua bentuk produk, yaitu teh daun dan teh celup, sebaiknya diuji langsung kepada konsumen sebelum perusahaan menentukan pilihan akhir.
+Di antara 13 profil yang dinilai, profil {int(top.profile)} ({profil_top}) memperoleh rata-rata rating tertinggi ({koma(top.aktual, 2)}), sedangkan model memprediksi {koma(top.prediksi, 2)}. Oleh karena itu, kombinasi pada rekomendasi 1 dan profil {int(top.profile)} sebaiknya diuji langsung kepada konsumen sebelum perusahaan menentukan pilihan akhir.
 
-**3. Kurangi prioritas pada teh granul dan teh merah.**
+**3. Kurangi prioritas pada {" dan ".join(nama_terburuk)}.**
 
-Teh granul (−0,890) dan teh merah (−0,650) memiliki nilai utilitas paling rendah. Hal ini menunjukkan bahwa kedua pilihan tersebut cenderung menurunkan minat konsumen. Perusahaan disarankan tidak menempatkannya sebagai produk andalan, meskipun masih dapat dipertimbangkan untuk segmen tertentu yang menyukainya.
+{rincian_terburuk[0].upper() + rincian_terburuk[1:]} memiliki nilai utilitas paling rendah pada atributnya. Hal ini menunjukkan bahwa kedua pilihan tersebut cenderung menurunkan minat konsumen. Perusahaan disarankan tidak menempatkannya sebagai produk andalan, meskipun masih dapat dipertimbangkan untuk segmen tertentu yang menyukainya.
 
 **4. Jangan mengandalkan harga murah sebagai satu-satunya strategi.**
 
-Harga rendah hanya memiliki utilitas sebesar 0,240 dan belum signifikan pada taraf 5%. Namun, tingkat kepentingan harga secara individual cukup besar (24,8%), yang berarti setiap konsumen menanggapi harga secara berbeda. Dengan demikian, penetapan harga perlu diuji terlebih dahulu dan disesuaikan dengan kelompok konsumen yang dituju.
+Harga rendah hanya memiliki utilitas sebesar {koma(u_harga)} dan {sig_harga} pada taraf 5% (p = {koma(p_harga)}). Namun, tingkat kepentingan harga secara individual cukup besar ({koma(imp['price'], 1)}%), yang berarti setiap konsumen menanggapi harga secara berbeda. Dengan demikian, penetapan harga perlu diuji terlebih dahulu dan disesuaikan dengan kelompok konsumen yang dituju.
 
 **5. Lakukan segmentasi pasar berdasarkan atribut yang paling diutamakan konsumen.**
 
-Dari 100 responden, 41 orang paling mengutamakan varietas, 26 orang bentuk, 21 orang harga, dan 12 orang aroma. Karena prioritas konsumen tidak sama, pesan pemasaran sebaiknya dibedakan. Sebagai contoh, konsumen yang mengutamakan varietas dapat ditawari keunggulan jenis tehnya, sedangkan konsumen yang peka terhadap harga dapat ditawari paket yang lebih ekonomis.
+Dari 100 responden, {sebaran_dominan}. Karena prioritas konsumen tidak sama, pesan pemasaran sebaiknya dibedakan. Sebagai contoh, konsumen yang mengutamakan varietas dapat ditawari keunggulan jenis tehnya, sedangkan konsumen yang peka terhadap harga dapat ditawari paket yang lebih ekonomis.
 """)
 
 st.subheader("Kesimpulan")
-st.write("""Analisis conjoint terhadap 1.300 penilaian dari 100 responden menunjukkan bahwa preferensi terhadap teh dipengaruhi oleh varietas, bentuk, harga, dan aroma. Berdasarkan rata-rata tingkat kepentingan individual, varietas merupakan atribut yang paling berpengaruh (32,2%), diikuti bentuk (27,1%), harga (24,8%), dan aroma (15,9%). Hasil ini menunjukkan bahwa jenis teh menjadi pertimbangan utama ketika konsumen menilai suatu produk.
+kalimat_harga = (f"Pada atribut harga, pengaruh setiap level relatif lemah dan {sig_harga} pada taraf 5%, sehingga harga murah belum tentu membuat suatu produk lebih dipilih."
+                 if p_harga >= 0.05 else
+                 f"Pada atribut harga, level harga rendah berpengaruh signifikan pada taraf 5%, sehingga harga tetap perlu dipertimbangkan sebagai pembeda produk.")
+disukai = ", ".join([lab("variety", terbaik["variety"]), lab("kind", terbaik["kind"]), lab("aroma", terbaik["aroma"]), lab("price", ideal["price"])])
+kurang = ", ".join([lab("variety", terburuk["variety"]), lab("kind", terburuk["kind"]), lab("aroma", terburuk["aroma"])])
+kombinasi_ideal = f"{lab('variety', ideal['variety'])} {lab('kind', ideal['kind'])} {lab('aroma', ideal['aroma'])} dengan {lab('price', ideal['price'])}"
+st.write(f"""Analisis conjoint terhadap 1.300 penilaian dari 100 responden menunjukkan bahwa preferensi terhadap teh dipengaruhi oleh varietas, bentuk, harga, dan aroma. Berdasarkan rata-rata tingkat kepentingan individual, {urut_imp[0].split(' (')[0]} merupakan atribut yang paling berpengaruh ({urut_imp[0].split(' (')[1][:-1]}), diikuti {urut_imp[1]}, {urut_imp[2]}, dan {urut_imp[3]}. Hasil ini menunjukkan bahwa {ATR[imp.index[0]].lower()} menjadi pertimbangan utama ketika konsumen menilai suatu produk.
 
-Dilihat dari utilitas setiap level, konsumen secara umum lebih menyukai teh hitam, teh daun, teh yang beraroma, dan harga rendah. Sebaliknya, teh merah, teh granul, dan teh tanpa aroma cenderung kurang diminati. Pada atribut harga, pengaruh setiap level relatif lemah dan belum signifikan pada taraf 5%, sehingga harga murah belum tentu membuat suatu produk lebih dipilih.
+Dilihat dari utilitas setiap level, konsumen secara umum lebih menyukai {disukai}. Sebaliknya, {kurang} cenderung kurang diminati. {kalimat_harga}
 
-Kombinasi yang diperkirakan paling disukai adalah teh hitam daun beraroma dengan harga rendah, dengan prediksi rating 5,57 dari skala 10. Namun, kombinasi tersebut tidak termasuk dalam profil yang dinilai responden, sehingga masih perlu diuji secara langsung.
+Kombinasi yang diperkirakan paling disukai adalah {kombinasi_ideal}, dengan prediksi rating {koma(skor, 2)} dari skala 10. Namun, kombinasi tersebut tidak termasuk dalam profil yang dinilai responden, sehingga masih perlu diuji secara langsung.
 
-Hasil penelitian ini perlu ditafsirkan secara hati-hati. Nilai R-squared model agregat hanya 0,090, yang menunjukkan bahwa model gabungan baru menjelaskan sebagian kecil keragaman penilaian. Selain itu, selera antarresponden cukup beragam dan data yang digunakan belum tentu mewakili pasar tertentu. Oleh karena itu, perusahaan disarankan melakukan uji pasar dan segmentasi konsumen sebelum menetapkan strategi produk.""")
+Hasil penelitian ini perlu ditafsirkan secara hati-hati. Nilai R-squared model agregat hanya {koma(model.rsquared)}, yang menunjukkan bahwa model gabungan baru menjelaskan sebagian kecil keragaman penilaian. Selain itu, selera antarresponden cukup beragam dan data yang digunakan belum tentu mewakili pasar tertentu. Oleh karena itu, perusahaan disarankan melakukan uji pasar dan segmentasi konsumen sebelum menetapkan strategi produk.""")
