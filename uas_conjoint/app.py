@@ -136,8 +136,6 @@ jalankan(r'''
 data = persiapan(profil, rating)  # melt + merge, lihat fungsi pada 2b
 tabel(data.head(), index=False)
 ''')
-st.subheader("2e. Kode persiapan data")
-st.write("Kode persiapan data disisipkan langsung pada bagian 2a sampai 2d.")
 
 st.header("3. Implementasi Analisis Conjoint")
 st.subheader("3a. Pemilihan model")
@@ -207,8 +205,6 @@ tabel(pd.DataFrame({"Rata-rata individual (%), acuan utama": imp,
                     "Dari utilitas agregat (%), pembanding": imp_agg[imp.index]}).rename(index=ATR))
 ''')
 st.write("""Kedua cara menghasilkan urutan berbeda. Pada cara agregat, preferensi yang berlawanan antarresponden saling meniadakan (terutama pada harga), sehingga kepentingannya tampak kecil. Oleh karena itu, **rata-rata kepentingan individual dijadikan dasar kesimpulan**, sedangkan utilitas agregat digunakan untuk menentukan arah preferensi level.""")
-st.subheader("3d. Kode analisis conjoint")
-st.write("Kode analisis disisipkan langsung pada bagian 3a sampai 3c.")
 
 st.header("4. Interpretasi Hasil dan Kesimpulan")
 st.subheader("4a. Visualisasi")
