@@ -158,8 +158,23 @@ def estimasi(data):
     return agregat, pd.DataFrame(imp), np.array(r2)
 
 model, imp_ind, r2 = estimasi(data)
-st.write("**Output Python: model agregat**")
-st.markdown(f"<pre class='output'>{html.escape(model.summary().as_text())}</pre>", unsafe_allow_html=True)
+st.write("**Output Python: ringkasan model agregat**")
+tabel(pd.DataFrame({"Statistik": ["Jumlah observasi", "R-squared", "Adj. R-squared", "F-statistic", "Prob (F-statistic)",
+                                 "Log-likelihood", "AIC", "BIC", "Jenis standard error"],
+    "Nilai": [f"{int(model.nobs)}", f"{model.rsquared:.3f}", f"{model.rsquared_adj:.3f}", f"{model.fvalue:.2f}",
+              f"{model.f_pvalue:.2e}", f"{model.llf:.1f}", f"{model.aic:.1f}", f"{model.bic:.1f}", "Klaster per responden"]}), index=False)
+
+st.write("**Output Python: koefisien regresi**")
+nama = {"Intercept": "Konstanta"}
+for a in ATR:
+    for l in LEVEL[a]:
+        nama[f"C({a}, Sum)[S.{l}]"] = f"{ATR[a]}: {l}"
+ci = model.conf_int()
+tabel(pd.DataFrame({"Parameter": [nama[i] for i in model.params.index],
+    "Koefisien": [f"{v:.4f}" for v in model.params], "Std. error": [f"{v:.3f}" for v in model.bse],
+    "z": [f"{v:.3f}" for v in model.tvalues], "p-value": ["<0.001" if v < 0.001 else f"{v:.3f}" for v in model.pvalues],
+    "Batas bawah 95%": [f"{v:.3f}" for v in ci[0]], "Batas atas 95%": [f"{v:.3f}" for v in ci[1]]}), index=False)
+st.write("Level yang tidak muncul pada tabel koefisien (level acuan) diperoleh dari negatif jumlah koefisien level lain; hasilnya disajikan pada 3b.")
 ''')
 st.write(f"""Uji bersama signifikan (p < 0,001), tetapi R² agregat hanya {model.rsquared:.3f}. Hal ini mengindikasikan selera antarresponden sangat beragam: median R² model individual mencapai {np.median(r2):.3f}. Perlu dicatat bahwa model individual hanya memiliki 5 derajat bebas galat, sehingga R²-nya cenderung optimistis.""")
 
