@@ -79,7 +79,7 @@ import matplotlib.pyplot as plt
 import statsmodels.formula.api as smf
 import streamlit as st
 
-DIR = Path(__file__).parent  # folder aplikasi
+DIR = Path(__file__).parent
 ATR = {"price": "Harga", "variety": "Varietas", "kind": "Bentuk", "aroma": "Aroma"}
 LEVEL = {"price": ["low", "medium", "high"], "variety": ["black", "green", "red"],
          "kind": ["bags", "granulated", "leafy"], "aroma": ["yes", "no"]}
@@ -121,7 +121,6 @@ st.write("Tidak ditemukan data hilang, duplikasi responden, maupun nilai di luar
 st.subheader("2b. Tipe data")
 jalankan(r'''
 def persiapan(profil, rating):
-    # Wide -> long: satu baris = satu penilaian responden atas satu profil
     data = rating.melt("respondent", var_name="profile", value_name="rating")
     data["profile"] = data["profile"].str.replace("profil", "").astype(int)
     data = data.merge(profil, on="profile", validate="many_to_one")
@@ -137,13 +136,13 @@ st.write("Atribut ditetapkan sebagai `category`, sedangkan rating bertipe bilang
 st.subheader("2c. Encoding")
 st.write("Digunakan effect coding (`C(atribut, Sum)`): jumlah utilitas dalam satu atribut sama dengan nol, sehingga setiap nilai dibaca sebagai penyimpangan dari rata-rata. Level acuan secara komputasi diberi kode −1.")
 jalankan(r'''
-matriks = smf.ols(RUMUS, data.astype({a: str for a in ATR}))  # effect coding
+matriks = smf.ols(RUMUS, data.astype({a: str for a in ATR}))
 tabel(pd.DataFrame(matriks.exog, columns=matriks.exog_names).head())
 ''')
 st.subheader("2d. Restrukturisasi data")
 st.write(f"Data diubah dari format *wide* (100 × 14) menjadi *long* ({len(data)} baris), lalu digabungkan dengan atribut profil.")
 jalankan(r'''
-data = persiapan(profil, rating)  # melt + merge, lihat fungsi pada 2b
+data = persiapan(profil, rating)
 tabel(data.head(), index=False)
 ''')
 st.subheader("2e. Kode persiapan data")
