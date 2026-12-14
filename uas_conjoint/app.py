@@ -55,7 +55,7 @@ st.write("""dengan $Y_{rj}$ rating responden $r$ terhadap profil $j$, $x_{jal}$ 
 - Hair, J. F., Black, W. C., Babin, B. J., & Anderson, R. E. (2019). *Multivariate data analysis* (8th ed.). Cengage.""")
 
 st.subheader("1b & 1c. Dataset dan tautannya")
-st.write("""Dataset yang digunakan adalah **tea** dari paket R `conjoint` (Bąk & Bartłomowicz), berisi penilaian 100 responden terhadap 13 profil teh. Berkas asli berformat `.rda` dikonversi ke CSV tanpa mengubah nilainya; seluruh analisis dilakukan dengan Python.
+st.write("""Dataset yang digunakan adalah tea dari paket R `conjoint` (Bąk & Bartłomowicz), berisi penilaian 100 responden terhadap 13 profil teh. Berkas asli berformat `.rda` dikonversi ke CSV tanpa mengubah nilainya; seluruh analisis dilakukan dengan Python.
 
 - Berkas data: https://github.com/cran/conjoint/blob/master/data/tea.rda
 - Halaman paket: https://CRAN.R-project.org/package=conjoint""")
@@ -125,7 +125,7 @@ tabel(data.dtypes.astype(str).rename("tipe").to_frame())
 ''')
 st.write("Atribut ditetapkan sebagai `category`, sedangkan rating bertipe bilangan bulat dan diperlakukan sebagai skala interval.")
 st.subheader("2c. Encoding")
-st.write("Digunakan **effect coding** (`C(atribut, Sum)`): jumlah utilitas dalam satu atribut sama dengan nol, sehingga setiap nilai dibaca sebagai penyimpangan dari rata-rata. Level acuan secara komputasi diberi kode −1.")
+st.write("Digunakan effect coding (`C(atribut, Sum)`): jumlah utilitas dalam satu atribut sama dengan nol, sehingga setiap nilai dibaca sebagai penyimpangan dari rata-rata. Level acuan secara komputasi diberi kode −1.")
 jalankan(r'''
 matriks = smf.ols(RUMUS, data.astype({a: str for a in ATR}))  # effect coding
 tabel(pd.DataFrame(matriks.exog, columns=matriks.exog_names).head())
@@ -141,9 +141,9 @@ st.write("Kode persiapan data disisipkan langsung pada bagian 2a sampai 2d.")
 
 st.header("3. Implementasi Analisis Conjoint")
 st.subheader("3a. Pemilihan model")
-st.write("""Model yang digunakan adalah **rating-based conjoint dengan regresi Ordinary Least Squares (OLS)**. *Conditional logit* tidak dipilih karena mensyaratkan data pilihan diskret dalam *choice set*, sedangkan dataset ini berupa rating. Mengubah rating menjadi pilihan akan memerlukan asumsi tambahan dan menghilangkan informasi.
+st.write("""Model yang digunakan adalah rating-based conjoint dengan regresi Ordinary Least Squares (OLS). *Conditional logit* tidak dipilih karena mensyaratkan data pilihan diskret dalam *choice set*, sedangkan dataset ini berupa rating. Mengubah rating menjadi pilihan akan memerlukan asumsi tambahan dan menghilangkan informasi.
 
-Estimasi dilakukan pada dua tingkat: **agregat** (utilitas parsial pasar, dengan *standard error* klaster per responden karena 13 penilaian dari satu orang tidak saling bebas) dan **individual** (tingkat kepentingan atribut).""")
+Estimasi dilakukan pada dua tingkat: agregat (utilitas parsial pasar, dengan *standard error* klaster per responden karena 13 penilaian dari satu orang tidak saling bebas) dan individual (tingkat kepentingan atribut).""")
 jalankan(r'''
 def part_worth(model):
     # Effect coding: utilitas level terakhir = negatif jumlah level lainnya
@@ -206,7 +206,7 @@ imp_agg = pd.Series(kepentingan(pw))
 tabel(pd.DataFrame({"Rata-rata individual (%), acuan utama": imp,
                     "Dari utilitas agregat (%), pembanding": imp_agg[imp.index]}).rename(index=ATR))
 ''')
-st.write("""Kedua cara menghasilkan urutan berbeda. Pada cara agregat, preferensi yang berlawanan antarresponden saling meniadakan (terutama pada harga), sehingga kepentingannya tampak kecil. Oleh karena itu, **rata-rata kepentingan individual dijadikan dasar kesimpulan**, sedangkan utilitas agregat digunakan untuk menentukan arah preferensi level.""")
+st.write("""Kedua cara menghasilkan urutan berbeda. Pada cara agregat, preferensi yang berlawanan antarresponden saling meniadakan (terutama pada harga), sehingga kepentingannya tampak kecil. Oleh karena itu, rata-rata kepentingan individual dijadikan dasar kesimpulan, sedangkan utilitas agregat digunakan untuk menentukan arah preferensi level.""")
 st.subheader("3d. Kode analisis conjoint")
 st.write("Kode analisis disisipkan langsung pada bagian 3a sampai 3c.")
 
@@ -285,4 +285,10 @@ Dari 100 responden, 41 orang paling mengutamakan varietas, 26 orang bentuk, 21 o
 """)
 
 st.subheader("Kesimpulan")
-st.write("""Berdasarkan rata-rata kepentingan individual, keputusan konsumen paling dipengaruhi **varietas**, diikuti **bentuk**, **harga**, dan **aroma**. Secara agregat, kombinasi paling disukai adalah **teh hitam, daun, beraroma, berharga rendah**. Temuan ini perlu dibaca dengan hati-hati karena preferensi antarresponden beragam, R² agregat rendah, dan data tidak mewakili pasar tertentu secara terbukti, sehingga validasi pasar tetap diperlukan.""")
+st.write("""Analisis conjoint terhadap 1.300 penilaian dari 100 responden menunjukkan bahwa preferensi terhadap teh dipengaruhi oleh varietas, bentuk, harga, dan aroma. Berdasarkan rata-rata tingkat kepentingan individual, varietas merupakan atribut yang paling berpengaruh (32,2%), diikuti bentuk (27,1%), harga (24,8%), dan aroma (15,9%). Hasil ini menunjukkan bahwa jenis teh menjadi pertimbangan utama ketika konsumen menilai suatu produk.
+
+Dilihat dari utilitas setiap level, konsumen secara umum lebih menyukai teh hitam, teh daun, teh yang beraroma, dan harga rendah. Sebaliknya, teh merah, teh granul, dan teh tanpa aroma cenderung kurang diminati. Pada atribut harga, pengaruh setiap level relatif lemah dan belum signifikan pada taraf 5%, sehingga harga murah belum tentu membuat suatu produk lebih dipilih.
+
+Kombinasi yang diperkirakan paling disukai adalah teh hitam daun beraroma dengan harga rendah, dengan prediksi rating 5,57 dari skala 10. Namun, kombinasi tersebut tidak termasuk dalam profil yang dinilai responden, sehingga masih perlu diuji secara langsung.
+
+Hasil penelitian ini perlu ditafsirkan secara hati-hati. Nilai R-squared model agregat hanya 0,090, yang menunjukkan bahwa model gabungan baru menjelaskan sebagian kecil keragaman penilaian. Selain itu, selera antarresponden cukup beragam dan data yang digunakan belum tentu mewakili pasar tertentu. Oleh karena itu, perusahaan disarankan melakukan uji pasar dan segmentasi konsumen sebelum menetapkan strategi produk.""")
