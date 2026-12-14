@@ -136,6 +136,8 @@ jalankan(r'''
 data = persiapan(profil, rating)  # melt + merge, lihat fungsi pada 2b
 tabel(data.head(), index=False)
 ''')
+st.subheader("2e. Kode persiapan data")
+st.write("Kode persiapan data disisipkan langsung pada bagian 2a sampai 2d.")
 
 st.header("3. Implementasi Analisis Conjoint")
 st.subheader("3a. Pemilihan model")
@@ -205,6 +207,8 @@ tabel(pd.DataFrame({"Rata-rata individual (%), acuan utama": imp,
                     "Dari utilitas agregat (%), pembanding": imp_agg[imp.index]}).rename(index=ATR))
 ''')
 st.write("""Kedua cara menghasilkan urutan berbeda. Pada cara agregat, preferensi yang berlawanan antarresponden saling meniadakan (terutama pada harga), sehingga kepentingannya tampak kecil. Oleh karena itu, **rata-rata kepentingan individual dijadikan dasar kesimpulan**, sedangkan utilitas agregat digunakan untuk menentukan arah preferensi level.""")
+st.subheader("3d. Kode analisis conjoint")
+st.write("Kode analisis disisipkan langsung pada bagian 3a sampai 3c.")
 
 st.header("4. Interpretasi Hasil dan Kesimpulan")
 st.subheader("4a. Visualisasi")
@@ -259,11 +263,26 @@ st.write(f"""Profil ideal tersebut tidak termasuk dalam 13 profil yang diuji, se
 
 st.subheader("4e. Rekomendasi strategis")
 st.markdown("""
-1. **Jadikan teh hitam daun beraroma sebagai kandidat produk utama.** Ketiga level ini memiliki utilitas tertinggi pada atributnya.
-2. **Uji produk utama bersama teh hitam celup beraroma.** Profil celup memperoleh rating aktual tertinggi, dan *bags* juga bernilai positif.
-3. **Kurangi prioritas pada teh granul dan teh merah.** Keduanya memiliki utilitas paling rendah.
-4. **Jangan mengandalkan potongan harga sebagai strategi tunggal.** Utilitas harga rendah kecil; lakukan uji harga dan segmentasi karena sensitivitas harga beragam.
-5. **Lakukan segmentasi berdasarkan atribut dominan.** Pesan pemasaran dapat dibedakan bagi konsumen yang mengutamakan varietas, bentuk, harga, atau aroma.""")
+**1. Jadikan teh hitam daun beraroma sebagai kandidat produk utama.**
+
+Ketiga karakteristik ini memiliki nilai utilitas tertinggi pada atributnya masing-masing, yaitu teh daun (0,753), teh hitam (0,615), dan beraroma (0,411). Artinya, konsumen secara umum cenderung memberikan penilaian lebih tinggi pada produk dengan karakteristik tersebut. Perusahaan dapat memulai pengembangan produk dari kombinasi ini.
+
+**2. Uji produk utama bersama teh hitam celup beraroma.**
+
+Di antara 13 profil yang dinilai, teh hitam celup beraroma dengan harga tinggi memperoleh rata-rata rating tertinggi (5,99), padahal model hanya memprediksi 4,62. Oleh karena itu, kedua bentuk produk, yaitu teh daun dan teh celup, sebaiknya diuji langsung kepada konsumen sebelum perusahaan menentukan pilihan akhir.
+
+**3. Kurangi prioritas pada teh granul dan teh merah.**
+
+Teh granul (−0,890) dan teh merah (−0,650) memiliki nilai utilitas paling rendah. Hal ini menunjukkan bahwa kedua pilihan tersebut cenderung menurunkan minat konsumen. Perusahaan disarankan tidak menempatkannya sebagai produk andalan, meskipun masih dapat dipertimbangkan untuk segmen tertentu yang menyukainya.
+
+**4. Jangan mengandalkan harga murah sebagai satu-satunya strategi.**
+
+Harga rendah hanya memiliki utilitas sebesar 0,240 dan belum signifikan pada taraf 5%. Namun, tingkat kepentingan harga secara individual cukup besar (24,8%), yang berarti setiap konsumen menanggapi harga secara berbeda. Dengan demikian, penetapan harga perlu diuji terlebih dahulu dan disesuaikan dengan kelompok konsumen yang dituju.
+
+**5. Lakukan segmentasi pasar berdasarkan atribut yang paling diutamakan konsumen.**
+
+Dari 100 responden, 41 orang paling mengutamakan varietas, 26 orang bentuk, 21 orang harga, dan 12 orang aroma. Karena prioritas konsumen tidak sama, pesan pemasaran sebaiknya dibedakan. Sebagai contoh, konsumen yang mengutamakan varietas dapat ditawari keunggulan jenis tehnya, sedangkan konsumen yang peka terhadap harga dapat ditawari paket yang lebih ekonomis.
+""")
 
 st.subheader("Kesimpulan")
 st.write("""Berdasarkan rata-rata kepentingan individual, keputusan konsumen paling dipengaruhi **varietas**, diikuti **bentuk**, **harga**, dan **aroma**. Secara agregat, kombinasi paling disukai adalah **teh hitam, daun, beraroma, berharga rendah**. Temuan ini perlu dibaca dengan hati-hati karena preferensi antarresponden beragam, R² agregat rendah, dan data tidak mewakili pasar tertentu secara terbukti, sehingga validasi pasar tetap diperlukan.""")
