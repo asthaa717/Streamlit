@@ -6,7 +6,7 @@ import matplotlib.pyplot as plt
 import statsmodels.formula.api as smf
 import streamlit as st
 
-NAMA, NIM = "Asthagina Delia Putri", "(isi NIM)"
+NAMA, NIM = "Asthagina Delia Putri", "(20244920001)"
 DIR = Path(__file__).parent
 ATR = {"price": "Harga", "variety": "Varietas", "kind": "Bentuk", "aroma": "Aroma"}
 LEVEL = {"price": ["low", "medium", "high"], "variety": ["black", "green", "red"],
