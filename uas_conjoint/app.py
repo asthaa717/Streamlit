@@ -46,7 +46,7 @@ def jalankan(kode):
     exec(kode, globals())
 
 
-st.title("Analisis Conjoint of Data Preferensi Konsumen Teh")
+st.title("Analisis Conjoint of Tea Consumer Preference Data")
 st.write(f"**Nama:** {NAMA}  \n**NIM:** {NIM}  \nUAS Analisis Multivariat, Kelas A1")
 
 st.header("1. Teori")
