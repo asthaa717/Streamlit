@@ -72,7 +72,6 @@ st.write("""Dataset yang digunakan adalah tea dari paket R `conjoint` (Bąk & Ba
 - Berkas data: https://github.com/cran/conjoint/blob/master/data/tea.rda
 - Halaman paket: https://CRAN.R-project.org/package=conjoint""")
 
-st.caption("Catatan: `tabel()` hanyalah pembungkus untuk menampilkan DataFrame sebagai tabel, dan `st` adalah Streamlit; keduanya dipakai pada seluruh blok kode di bawah.")
 jalankan(r'''
 from pathlib import Path
 import numpy as np
