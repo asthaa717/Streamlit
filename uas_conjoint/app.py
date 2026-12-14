@@ -192,7 +192,7 @@ tabel(pd.DataFrame({"Statistik": ["Jumlah observasi", "R-squared", "Adj. R-squar
     "Nilai": [f"{int(model.nobs)}", f"{model.rsquared:.3f}", f"{model.rsquared_adj:.3f}", f"{model.fvalue:.2f}",
               f"{model.f_pvalue:.2e}", f"{model.llf:.1f}", f"{model.aic:.1f}", f"{model.bic:.1f}", "Klaster per responden"]}), index=False)
 ''')
-st.write(f"""Uji F menunjukkan bahwa model secara keseluruhan signifikan (p < 0,001), artinya keempat atribut secara bersama-sama berpengaruh terhadap rating. Namun, R² agregat hanya {koma(model.rsquared)}, sehingga model gabungan baru menjelaskan sekitar {koma(model.rsquared * 100, 1)}% keragaman rating. Nilai yang rendah ini tidak berarti model keliru, melainkan menandakan bahwa selera antarresponden sangat beragam sehingga satu model untuk semua responden kurang mampu menangkap preferensi masing-masing. Hal ini diperkuat oleh median R² model individual yang jauh lebih tinggi, yaitu {koma(np.median(r2))}. Meskipun demikian, R² individual perlu ditafsirkan dengan hati-hati karena setiap model hanya memiliki 5 derajat bebas galat (13 profil dikurangi 8 parameter), sehingga nilainya cenderung terlalu optimistis.""")
+st.write(f"""Uji F menunjukkan bahwa model secara keseluruhan signifikan (p < 0,001), artinya keempat atribut secara bersama-sama berpengaruh terhadap rating. Namun, R² agregat hanya {koma(model.rsquared)}, sehingga model gabungan baru menjelaskan sekitar {koma(model.rsquared * 100, 1)}% keragaman rating. Nilai yang rendah ini tidak berarti model keliru, melainkan menandakan bahwa selera antarresponden sangat beragam sehingga satu model untuk semua responden kurang mampu menangkap preferensi masing-masing. """)
 st.write("**Output Python: koefisien regresi**")
 jalankan(r'''
 nama = {"Intercept": "Konstanta"}
@@ -205,7 +205,7 @@ tabel(pd.DataFrame({"Parameter": [nama[i] for i in model.params.index],
     "z": [f"{v:.3f}" for v in model.tvalues], "p-value": ["<0.001" if v < 0.001 else f"{v:.3f}" for v in model.pvalues],
     "Batas bawah 95%": [f"{v:.3f}" for v in ci[0]], "Batas atas 95%": [f"{v:.3f}" for v in ci[1]]}), index=False)
 ''')
-st.write("Tabel koefisien hanya memuat sebagian level karena pada effect coding level terakhir setiap atribut menjadi acuan. Utilitas level acuan diperoleh dari negatif jumlah koefisien level lain pada atribut yang sama dan disajikan pada 3b. Nilai p pada tabel menunjukkan apakah utilitas suatu level berbeda nyata dari rata-rata atributnya: nilai p di bawah 0,05 berarti perbedaan tersebut dianggap nyata pada taraf 5%.")
+st.write("Tabel koefisien hanya memuat sebagian level karena pada effect coding level terakhir setiap atribut menjadi acuan. Nilai p pada tabel menunjukkan apakah utilitas suatu level berbeda nyata dari rata-rata atributnya: nilai p di bawah 0,05 berarti perbedaan tersebut dianggap nyata pada taraf 5%.")
 
 st.subheader("3b. Utilitas parsial")
 jalankan(r'''
