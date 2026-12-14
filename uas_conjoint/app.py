@@ -79,7 +79,6 @@ import matplotlib.pyplot as plt
 import statsmodels.formula.api as smf
 import streamlit as st
 
-DIR = Path(__file__).parent
 ATR = {"price": "Harga", "variety": "Varietas", "kind": "Bentuk", "aroma": "Aroma"}
 LEVEL = {"price": ["low", "medium", "high"], "variety": ["black", "green", "red"],
          "kind": ["bags", "granulated", "leafy"], "aroma": ["yes", "no"]}
